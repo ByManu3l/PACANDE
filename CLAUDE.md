@@ -163,10 +163,12 @@ cambiarían, están en `docs/DECISIONES.md`; el registro de cambios en
   (decisión 15); despliegue en Vercel. PR #18–#28 sobre `main`: botones y
   cabecera del original, contraste AA en rojos (`--primary #e00000`), banners
   a todo el ancho, stock inteligente, panel con el estilo de la tienda.
-- **2026-11-26 · Rama `innovacion`** (2 commits sobre `main`, aún sin PR):
-  asistente de compras con Claude (decisión 16: una llamada con el catálogo
-  entero en caché, sin agente ni vectores) y modo gratuito en el navegador
-  (decisión 17: voz → palabras, foto → MobileNet).
+- **2026-11-26 · Asistente de compras** (nació en la rama `innovacion`,
+  entró a `main` por squash en el PR #29, `fb07a3f`): asistente con Claude
+  (decisión 16: una llamada con el catálogo entero en caché, sin agente ni
+  vectores) y modo gratuito en el navegador (decisión 17: voz → palabras,
+  foto → MobileNet). Desde #29 el árbol de `main` es idéntico a la punta de
+  `innovacion`: esa rama ya no aporta nada propio.
 - **2026-12-01 · Este mapa.** `CLAUDE.md` pasa de importar solo `AGENTS.md` a
   ser el mapa del proyecto. `AGENTS.md` queda con el bloque que regenera
   `next dev` y un puntero para agentes que no leen `CLAUDE.md`. Ambos dejan de
@@ -177,9 +179,33 @@ cambiarían, están en `docs/DECISIONES.md`; el registro de cambios en
 Toda decisión nueva importante se añade aquí (una línea) y, si es de
 arquitectura, como punto nuevo de `docs/DECISIONES.md`.
 
+## Deuda conocida (auditoría del 1-dic-2026)
+
+Antes de tocar estas zonas, saber que ya están identificadas:
+
+- **Toda la tienda es dinámica.** `shared/navbar.tsx` llama a `auth()`, al
+  carrito (cookies) y a la moneda de vista en cada render, y el layout de
+  `(storefront)` la monta: ninguna página se prerenderiza ni usa caché de
+  Next. La portada hace 4–5 consultas, con `listCategoriesForNav()` repetida
+  (página + cabecera, sin `cache()`).
+- **Límite de peticiones en memoria** (`lib/rate-limit.ts`): en Vercel cada
+  instancia cuenta por su lado. Es el único freno del asistente con Claude
+  (20 consultas / 10 min por IP): no hay tope de gasto. `catalogoBusquedaAction`
+  (catálogo entero para la búsqueda gratuita) no tiene límite ni sesión.
+- **El catálogo entero viaja en cada consulta** al modelo y al navegador, y la
+  búsqueda por foto descarga todas las imágenes para sacar huellas. Sirve con
+  ~100 productos; no escala a miles.
+- **Visual:** los tres banners de portada (`public/images/brand/inicio-*.jpg`)
+  traen el texto horneado (incluido un «HASTA 40%» que no sale de la base);
+  hay más de 50 colores hex sueltos en clases (`asistente.tsx`,
+  `product-card.tsx`, `ofertas`, `cuenta/pedidos`…) fuera de los tokens; y
+  quedan grises y modo oscuro por defecto de shadcn sin identidad propia.
+
 ## Ramas y copias de trabajo
 
 Un solo repositorio (`ByManu3l/PACANDE`) con dos copias en
 `Downloads/PACANDE-main/`: `PACANDE-github` (rama `main`) y
-`PACANDE-innovacion` (rama `innovacion`, adelantada a `main`). Cada sesión
-trabaja solo en su copia; las ramas `claude/*` del remoto son PR ya fusionados.
+`PACANDE-innovacion` (creada para la rama `innovacion`, hoy ya contenida en
+`main` por #29). No son proyectos distintos: `git worktree list` muestra
+ambas. Cada sesión trabaja en su propio worktree; las ramas `claude/*` del
+remoto son PR ya fusionados.
