@@ -57,7 +57,7 @@ export class ConflictError extends AppError {}
  * —que es lo que usa este proyecto— `meta.target` no existe y la lista
  * llega dentro del error del driver. Se leen las dos formas para que
  * cambiar de estrategia de conexión no rompa la detección en silencio.
- * Verificado contra Prisma 7.9 + `@prisma/adapter-pg`.
+ * Verificado contra Prisma 7.9 y 7.10 + `@prisma/adapter-pg`.
  *
  * @param field Si se indica, solo devuelve `true` cuando el conflicto es
  *   de esa columna. Útil en tablas con varios índices únicos, donde cada
@@ -89,6 +89,9 @@ function conflictingFields(err: Record<string, unknown>): string[] {
   if (constraint && Array.isArray(constraint.fields)) {
     return constraint.fields.filter((f): f is string => typeof f === 'string');
   }
+  // Desde Prisma 7.10 el adaptador entrega el nombre del índice en vez de
+  // las columnas: `constraint.index`, p. ej. "Category_slug_key".
+  if (typeof constraint?.index === 'string') return constraint.index.split('_');
 
   return [];
 }
