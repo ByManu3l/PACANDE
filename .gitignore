@@ -48,6 +48,8 @@ next-env.d.ts
 # user-uploaded files saved by the local-disk storage adapter (dev only —
 # see lib/services/storage.service.ts)
 /public/uploads/
+# Copiados de node_modules en postinstall (scripts/copiar-modelos.mjs).
+/public/vendor/
 
 # playwright
 /test-results/
@@ -56,13 +58,12 @@ next-env.d.ts
 /playwright/.cache/
 
 # Archivos que generan las herramientas de IA (Prisma instala su
-# documentación de skills al correr `prisma init`; Next.js reescribe
-# AGENTS.md en cada `next dev`). Son documentación de terceros duplicada,
-# no código de este proyecto: se quedan en local y fuera del repositorio.
+# documentación de skills al correr `prisma init`). Son documentación de
+# terceros duplicada, no código de este proyecto: se quedan en local.
+# CLAUDE.md y AGENTS.md sí van en el repositorio: CLAUDE.md es el mapa del
+# proyecto y `next dev` solo reescribe el bloque marcado de AGENTS.md.
 /.agents/
 /.claude/
 /.windsurf/
 /skills-lock.json
-/AGENTS.md
-/CLAUDE.md
 tests/.sesiones/

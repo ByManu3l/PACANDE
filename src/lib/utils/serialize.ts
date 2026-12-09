@@ -21,24 +21,29 @@ export interface ProductCardData {
   id: string;
   slug: string;
   name: string;
+  /** Texto de la ficha; la tarjeta muestra solo sus primeras líneas. */
+  description: string;
   price: string;
   images: string[];
   isFeatured: boolean;
   stock: number;
   ratingAverage: string;
   ratingCount: number;
+  discountPercent: number;
 }
 
 type ProductoConDecimales = {
   id: string;
   slug: string;
   name: string;
+  description: string;
   price: Prisma.Decimal;
   images: string[];
   isFeatured: boolean;
   stock: number;
   ratingAverage: Prisma.Decimal;
   ratingCount: number;
+  discountPercent: number;
 };
 
 /**
@@ -53,11 +58,13 @@ export function toProductCard(producto: ProductoConDecimales): ProductCardData {
     id: producto.id,
     slug: producto.slug,
     name: producto.name,
+    description: producto.description,
     price: producto.price.toString(),
     images: producto.images,
     isFeatured: producto.isFeatured,
     stock: producto.stock,
     ratingAverage: producto.ratingAverage.toString(),
     ratingCount: producto.ratingCount,
+    discountPercent: producto.discountPercent,
   };
 }

@@ -32,7 +32,9 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
-      "connect-src 'self'",
+      // La búsqueda por foto descarga el modelo MobileNet desde TensorFlow
+      // Hub, que redirige a Kaggle y de ahí a Google Cloud Storage.
+      "connect-src 'self' https://tfhub.dev https://www.kaggle.com https://storage.googleapis.com",
       // Nadie puede incrustar esta tienda en un marco: es la defensa
       // contra el secuestro de clics, donde un sitio ajeno superpone
       // controles invisibles sobre los botones reales.
@@ -99,6 +101,18 @@ const nextConfig: NextConfig = {
    * conocidas— probar primero.
    */
   poweredByHeader: false,
+
+  /**
+   * Las imágenes subidas desde el panel en el despliegue de Vercel viven
+   * en Vercel Blob, en otro dominio. `next/image` solo optimiza imágenes
+   * remotas de dominios declarados aquí.
+   */
+  images: {
+    // 90 solo para los banners de portada: a todo el ancho, la compresión
+    // por defecto (75) se nota en el texto de los banners.
+    qualities: [75, 90],
+    remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],
+  },
 };
 
 export default nextConfig;

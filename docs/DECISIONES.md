@@ -266,40 +266,95 @@ que es la convención del ecosistema. Solo se traducen al mostrarse — ver
 
 ---
 
-## 15. Licencia comercial, no MIT
+## 15. Licencia MIT: proyecto abierto
 
-**Se descartó:** MIT, que era la licencia inicial de la plantilla.
+**Se descartó:** la licencia comercial que tuvo durante un tiempo.
 
-MIT permite a cualquiera redistribuir y revender el software. Para una
-biblioteca eso es una virtud —maximiza la adopción— pero para una
-plantilla que se vende es un fallo estructural: el primer comprador puede
-publicarla en GitHub legalmente y anular el negocio.
+Pacandé nació como proyecto académico. Después se reescribió con la idea
+de darle una segunda vida como plantilla de pago, y durante esa etapa
+tuvo una licencia comercial que prohibía redistribuirla. Ese plan no
+siguió adelante, y una licencia restrictiva sobre un proyecto que no se
+vende solo estorba: impide enseñarlo, compartirlo y que otros aprendan de
+él.
 
-La disyuntiva real es **vitrina o producto**:
+Vuelve a MIT, que era su licencia inicial:
 
-- Como **vitrina**, MIT es mejor: cualquiera puede leerla, se enseña en
-  una entrevista sin fricción y no exige gestionar licencias.
-- Como **producto**, MIT es inviable, porque no protege lo único que se
-  vende.
+- Cualquiera puede leer, usar, modificar y redistribuir el código, también
+  con fines comerciales, conservando el aviso de autoría.
+- El repositorio puede ser público y la tienda puede desplegarse como
+  demostración abierta.
 
-La decisión fue producto. La licencia permite al comprador usar, modificar
-y desplegar con fines comerciales, y le reconoce la propiedad íntegra del
-código que escriba encima; lo que prohíbe es redistribuir la plantilla en
-sí. Es el modelo estándar de las plantillas de pago.
+**Cambiaría si:** volviera a plantearse venderla. Aun así, las versiones
+ya publicadas bajo MIT seguirían libres para siempre.
 
-**Consecuencias que hay que asumir:**
+---
 
-- El repositorio se mantiene privado. Enseñarlo en una entrevista exige
-  invitar a la persona o preparar una demo aparte.
-- No habrá contribuciones externas. `CONTRIBUTING.md` y las plantillas de
-  issue siguen siendo útiles para el equipo y para los compradores que
-  reporten fallos, pero el proyecto no funciona como comunidad abierta.
-- Hay que emitir comprobantes y llevar control de a quién se licenció.
+## 16. Asistente de compras: una llamada con el catálogo entero, no un agente
 
-**Cambiaría si:** el objetivo pasara a ser reputación en vez de ingresos.
-Volver a MIT es fácil; el camino inverso, no — una vez publicado bajo MIT,
-esa versión queda liberada para siempre.
+**Se descartó:** un agente con herramientas (buscar, filtrar, añadir al
+carrito) que el modelo llama en bucle, y una búsqueda por similitud de
+imágenes con vectores.
 
-> El texto de `LICENSE` está redactado con criterio técnico, no jurídico.
-> Antes de la primera venta conviene que lo revise un abogado y lo adapte
-> a la jurisdicción aplicable.
+El catálogo tiene unos cien productos: cabe entero en el contexto del
+modelo, que así no necesita buscar, solo elegir. Cada mensaje es **una
+sola llamada** a la API de Claude que recibe las instrucciones, el
+catálogo (marcado para caché, así que repetirlo cuesta una fracción) y la
+conversación, y devuelve JSON con un esquema fijo: la respuesta, los
+productos a mostrar y los que hay que añadir al carrito.
+
+- **Más rápido**: una llamada en vez de varias. Al hablar con la tienda,
+  cada segundo de espera se nota.
+- **No puede inventar**: `normalizarRespuesta` cruza cada producto con la
+  base de datos y descarta lo que no existe antes de mostrarlo o tocar el
+  carrito. El carrito lo modifica el servidor con las mismas reglas de
+  stock de siempre, nunca el modelo.
+- **La foto reutiliza lo mismo**: se adjunta la imagen al mensaje y el
+  modelo la compara con el catálogo. Sin vectores ni índices que mantener.
+- **La voz no sale del navegador**: el reconocimiento y la lectura usan la
+  Web Speech API; al servidor solo llega el texto transcrito.
+
+Límites conscientes: 20 consultas por visitante cada 10 minutos (cada una
+cuesta dinero), mensajes de 500 caracteres como máximo y fotos reducidas
+a 1024 px en el navegador antes de enviarse.
+
+**Cambiaría si:** el catálogo creciera a miles de productos. Entonces sí
+haría falta una herramienta de búsqueda —la que ya existe en
+`product.service.ts`— para que el modelo reciba solo los candidatos.
+
+---
+
+## 17. Búsqueda por voz y por foto gratuita, en el navegador
+
+**Se descartó:** depender solo del asistente con IA (punto 16), que cuesta
+dinero por consulta, y buscar fotos en un servidor propio.
+
+Sin presupuesto para la API, el mismo panel funciona en un modo gratuito
+que no necesita servidor nuevo ni servicio de pago:
+
+- **Voz → palabras.** El navegador transcribe lo dictado (Web Speech API)
+  y `lib/utils/busqueda-local.ts` quita el relleno («quiero», «una», «por
+  favor»), las tildes y los plurales, y puntúa cada producto por las
+  palabras que coinciden en su nombre (doble) o su categoría. No entiende
+  intenciones, pero acierta con lo que la gente dice: tipo de producto,
+  color, categoría.
+- **Foto → parecido visual.** MobileNet, una red de reconocimiento de
+  imágenes de Google, corre en el navegador con TensorFlow.js y convierte
+  cada imagen en una «huella» numérica. Se muestran los productos con la
+  huella más cercana a la de la foto. La foto nunca sale del dispositivo.
+
+**Cómo se carga sin castigar al resto de visitantes.** TensorFlow.js pesa
+~370 kB comprimido: empaquetado con la aplicación rompería el presupuesto
+de `audit:bundle` y podría precargarse en todas las páginas. Por eso
+`scripts/copiar-modelos.mjs` lo copia a `public/vendor/` al instalar, y el
+navegador solo lo pide —junto con el modelo, ~14 MB desde TensorFlow
+Hub— cuando alguien pulsa «buscar con una foto». La política de seguridad
+de contenido permite esos tres dominios solo para descargas de datos
+(`connect-src`), no para ejecutar scripts.
+
+**Límite consciente:** la primera búsqueda por foto tarda unos segundos
+(descarga del modelo y análisis del catálogo); las siguientes de la misma
+visita son inmediatas.
+
+**Cambiaría si:** hubiera presupuesto para el asistente con IA, que
+entiende pedidos complejos. Los dos modos conviven: con
+`ANTHROPIC_API_KEY` se usa la IA; sin ella, este modo.

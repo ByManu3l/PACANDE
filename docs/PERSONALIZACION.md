@@ -22,6 +22,7 @@ export const siteConfig: SiteConfig = {
   locale: 'es-CO', //               ← formato de números y fechas
   contactEmail: 'contacto@pacande.test',
   contactPhone: '+57 300 000 0000',
+  displayCurrencies: ['USD', 'EUR', 'MXN'], // ← solo para mostrar
   flatShippingCost: 10_000, //      ← costo fijo de envío
   social: { facebook: '…', instagram: '…', x: '…' },
 };
@@ -38,6 +39,30 @@ Cambiar uno sin el otro produce precios con aspecto incorrecto.
 | España   | `EUR`             | `es-ES`  |
 | EE. UU.  | `USD`             | `en-US`  |
 
+### `displayCurrencies`: mirar en otra moneda, cobrar en la tuya
+
+Las monedas de esta lista aparecen en un selector de la cabecera y
+permiten al visitante **ver** los precios convertidos. Déjala vacía
+(`[]`) para ocultar el selector.
+
+**La conversión no cobra, y esto es deliberado.** Todo pedido se calcula,
+se cobra y se guarda en `defaultCurrency`; el importe convertido se marca
+con «≈» y va siempre detrás del importe real, y el carrito y el checkout
+avisan de en qué moneda se cobra. Las razones están en el encabezado de
+[`exchange-rate.service.ts`](../src/lib/services/exchange-rate.service.ts),
+y se resumen en tres:
+
+- Cobrar según una tasa que se mueve entre que alguien ve el precio y
+  pulsa pagar es publicidad engañosa.
+- La fuente de tasas es pública y gratuita: sin acuerdo de servicio ni
+  responsabilidad si devuelve un número erróneo.
+- La conversión real la hace la pasarela con sus tasas contractuales.
+  Duplicarla aquí garantiza descuadres contables.
+
+Si tu negocio necesita cobrar en varias monedas, el camino correcto es
+precios por moneda gestionados por ti, o delegar en la pasarela — no
+multiplicar por una tasa traída de internet.
+
 No hace falta tocar nada más: `formatPrice()` lee de aquí y la usan todas
 las pantallas.
 
@@ -48,23 +73,40 @@ automáticamente.
 
 ## 2. Colores
 
-En [`src/app/globals.css`](../src/app/globals.css), el token `--primary`
-define el color de marca. Todo lo demás se deriva de él.
+En [`src/app/globals.css`](../src/app/globals.css) hay dos rojos de marca,
+y al re-marcar se cambian los dos:
 
 ```css
+@theme inline {
+  --color-brand: #ff0000; /* acentos sobre negro: subrayados, iconos, títulos del pie */
+  --color-brand-dark: #cc0000; /* hover de los botones */
+}
 :root {
-  --primary: oklch(0.55 0.22 25); /* claro */
+  --primary: #e00000; /* botones con texto blanco */
 }
 .dark {
-  --primary: oklch(0.63 0.22 25); /* oscuro */
+  --primary: oklch(0.63 0.22 25);
 }
 ```
 
-**Cambia los dos.** El modo oscuro necesita algo más de luminosidad para
-mantener el contraste sobre fondo oscuro; por eso `0.63` frente a `0.55`.
+**Por qué dos.** El rojo puro de la identidad Pacandé contrasta 5,3:1 sobre
+el negro de la cabecera y el pie, pero solo 4:1 con texto blanco encima,
+por debajo del 4,5:1 que exige WCAG AA. `--primary` es el mismo rojo un
+punto más oscuro (5:1), indistinguible a simple vista. Si tu color de
+marca es más oscuro que el rojo puro, puedes usar el mismo valor en los
+tres tokens; compruébalo con un medidor de contraste.
 
-Los valores están en `oklch(luminosidad croma tono)`, que a diferencia de
-los hexadecimales mantiene la luminosidad percibida al mover el tono. En
+La fuente es la del sistema (`--font-sans`, la misma pila que usaba UIkit
+en la versión original): no descarga nada. Para una tipografía propia,
+cárgala con `next/font` en `src/app/layout.tsx` y apunta `--font-sans` a
+su variable.
+
+Las piezas con aspecto de Material UI (carrito, pago) toman sus clases de
+[`estilo-original.ts`](../src/components/shared/estilo-original.ts); se
+ajustan ahí, en un solo sitio.
+
+El valor del modo oscuro está en `oklch(luminosidad croma tono)`, que a
+diferencia de los hexadecimales mantiene la luminosidad percibida al mover el tono. En
 la práctica: **cambia solo el tercer número** (0–360) y obtendrás otro
 color de la misma intensidad.
 
@@ -79,7 +121,8 @@ color de la misma intensidad.
 Si tienes un hexadecimal de marca, conviértelo en
 [oklch.com](https://oklch.com) y pega el resultado.
 
-El redondeo de las esquinas es `--radius` (por defecto `0.625rem`). Súbelo
+El redondeo de las esquinas es `--radius` (por defecto `0.3125rem`, los 5 px
+de la versión original). Súbelo
 para un aspecto más suave, o ponlo a `0` para uno más severo.
 
 ---
@@ -192,30 +235,20 @@ más adelante no altera los pedidos antiguos.
 
 ## 6. Almacenamiento de archivos en producción
 
-El adaptador por defecto escribe en el disco local. **Eso no funciona en
-un despliegue serverless** (Vercel, Netlify, Lambda): el sistema de
-archivos es efímero y las imágenes desaparecen entre peticiones.
+Hay dos adaptadores en
+[`src/lib/services/storage.service.ts`](../src/lib/services/storage.service.ts),
+y se elige solo:
 
-Si despliegas ahí, implementa `StorageAdapter` en
-[`src/lib/services/storage.service.ts`](../src/lib/services/storage.service.ts):
+- **Vercel Blob**, si existe la variable `BLOB_READ_WRITE_TOKEN` (Vercel
+  la crea al conectar un almacén Blob al proyecto). Es el necesario en
+  Vercel, Netlify o Lambda, donde el disco es efímero y las imágenes
+  desaparecerían entre peticiones.
+- **Disco local** (`public/uploads/`) en cualquier otro caso: desarrollo,
+  o un servidor con disco persistente (VPS, Railway, Render con volumen).
 
-```ts
-class VercelBlobAdapter implements StorageAdapter {
-  async save(file: File, directory: string, filename: string): Promise<string> {
-    /* … devuelve la URL pública … */
-  }
-  async delete(publicPath: string): Promise<void> {
-    /* … */
-  }
-}
-
-export const storage: StorageAdapter = new VercelBlobAdapter();
-```
-
-Es el único punto de la aplicación que hay que cambiar.
-
-Si despliegas en un servidor con disco persistente (VPS, Railway, Render
-con volumen), el adaptador por defecto sirve tal cual.
+Para otro proveedor (S3, R2…), escribe una clase que implemente
+`StorageAdapter` en ese mismo archivo. Es el único punto de la aplicación
+que hay que cambiar.
 
 ---
 
@@ -269,6 +302,9 @@ textos que el usuario final ve.
 
 ## Antes de publicar
 
+Para la demostración de Pacandé basta con [`DESPLIEGUE.md`](DESPLIEGUE.md).
+Esta lista es para una tienda real con tu marca:
+
 - [ ] `AUTH_SECRET` generado con `npx auth secret` (no el del ejemplo).
 - [ ] `DATABASE_URL` apuntando a la base de producción.
 - [ ] `NEXT_PUBLIC_SITE_URL` con tu dominio real — el sitemap lo usa; sin
@@ -276,6 +312,6 @@ textos que el usuario final ve.
 - [ ] Las contraseñas de ejemplo del seed cambiadas o esos usuarios
       eliminados.
 - [ ] `site.config.ts` sin rastro de "Pacandé".
-- [ ] `StorageAdapter` sustituido si el despliegue es serverless.
+- [ ] Almacén Blob conectado si el despliegue es serverless (ver §6).
 - [ ] `/terminos` y `/privacidad` con tus textos legales reales.
 - [ ] `npm run build` en verde.

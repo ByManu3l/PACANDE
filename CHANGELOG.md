@@ -9,8 +9,88 @@ datos.
 
 ## [No publicado]
 
+### Cambiado
+
+- **Licencia: de comercial a MIT.** Pacandé vuelve a ser un proyecto
+  académico abierto; el plan de venderla como plantilla no siguió
+  adelante. README y documentación reescritos en ese sentido. Ver
+  `docs/DECISIONES.md`, punto 15.
+- El límite de inicio de sesión cuenta solo **fallos seguidos**: un
+  acceso correcto reinicia el contador. Antes, entrar y salir varias
+  veces con la misma cuenta acababa en bloqueo.
+- **Identidad visual de la versión JavaScript original**, recuperada sobre
+  Next.js, Tailwind y shadcn: fuente del sistema, rojo #ff0000 con negro,
+  portada en franjas blancas y negras, tarjeta de producto centrada con
+  «Comprar Ahora» y «Agregar al Carrito», cabecera, pie, ofertas, carrito,
+  pago, cuenta, ventanas de entrar y registrarse, 404 y pantalla de carga.
+  Algunos textos cambian para coincidir con el original («Agregar al
+  Carrito», «Registrarse», «Carrito de Compras», «Finalizar Compra»).
+- **Botones y cabecera como en el original.** La fila superior de la
+  cabecera reparte logotipo, buscador y accesos como la versión JavaScript;
+  el selector de moneda es una píldora como el buscador. Perfil y
+  contraseña usan el botón de `PerfilPage.jsx`; «Agregar al Carrito»,
+  «Agotado» y «Publicar opinión», el de `ProductCard.jsx`; cupón,
+  confirmación de pedido, favoritos y el diálogo de dirección, los de MUI
+  del carrito; «Reintentar», el de los errores de `OfertasPage.jsx`. El
+  botón genérico usa el rojo de la tienda.
+- **Portada sin franjas negras.** Las secciones de categorías muestran solo
+  sus presentaciones, sin el recuadro negro de fondo; «Destacados» usa el
+  mismo formato (imagen, velo y nombre) en vez de tarjetas de producto. El
+  carrusel estrena tres banners nuevos (`portada-1..3.jpg`, nombres nuevos
+  para que ninguna caché sirva los anteriores) y su proporción pasa a la de
+  esos banners para que se vean completos.
+- **Portada a todo el ancho de la ventana**, pegada a la cabecera, como el
+  carrusel del original.
+- En «Destacados» manda el producto: imagen completa sobre blanco, sin velo
+  oscuro, y el nombre en una franja discreta abajo.
+- El selector de moneda abre un menú negro con borde rojo, como el del
+  usuario, en vez de la lista nativa del sistema.
+- Banners de portada con calidad 90 (antes 75).
+- Descripción de «Variedad» corregida: no es equipamiento deportivo.
+- **Banners nuevos.** La portada estrena tres banners de 2000 px en
+  proporción 3:1 (`inicio-1..3.jpg`), más altos y nítidos. Ropa, Tecnología
+  y Hogar abren con su propio banner y el título sobre el lado libre de la
+  foto. En la portada, una sección sin subcategorías (Variedad) ya no
+  repite su nombre encima de la tarjeta.
+- Portada algo más baja (3,6:1): recorta solo márgenes sin texto.
+- Los banners de Ropa, Tecnología y Hogar van a todo el ancho, pegados a la
+  cabecera y con la misma proporción que la portada.
+- Abrir el menú del usuario o el de moneda ya no cambia el ancho de la
+  página: dejan de bloquear el desplazamiento y ocultar la barra de scroll.
+- Entrar y registrarse: el banner de fondo va a todo el ancho, completo y
+  difuminado, sin recortes ni franjas blancas a los lados.
+- **Panel de administración con el estilo de la tienda:** la misma cabecera
+  y pie, menú lateral negro con separadores rojos y la opción activa en
+  rojo, títulos con la raya roja y tablas con cabecera negra.
+
 ### Añadido
 
+- **Búsqueda por voz y por foto, gratis.** Un botón en todas las páginas
+  abre un panel para buscar dictando (Web Speech API y búsqueda por
+  palabras sin relleno, tildes ni plurales) o con una foto (MobileNet en
+  el navegador, sin servidor ni API de pago). Lee los resultados en voz
+  alta. Ver `docs/DECISIONES.md`, punto 17.
+- **Asistente de compras con IA, por voz, texto o foto.** Entiende pedidos
+  en lenguaje natural, recomienda productos reales del catálogo, los añade
+  al carrito si se le pide y lee sus respuestas en voz alta. Busca
+  productos parecidos a partir de una foto. Pensado para personas con
+  discapacidad visual o motriz y mayores. Opcional: se activa con
+  `ANTHROPIC_API_KEY`. Ver `docs/DECISIONES.md`, punto 16.
+- **Stock inteligente en el panel.** Avisa de los productos agotados o con
+  pocas unidades para su ritmo de venta de los últimos 30 días (con las
+  unidades que conviene pedir) y de las secciones con menos de tres
+  productos disponibles. El menú marca cuántos productos hay por reponer.
+- **«Volver a la tienda»** en el panel de administración, que no tiene la
+  cabecera de la tienda.
+- **Despliegue en Vercel listo:** `vercel.json` y el script
+  `vercel-build` (migraciones, catálogo de ejemplo y compilación), guía
+  paso a paso en `docs/DESPLIEGUE.md`, adaptador de Vercel Blob para las
+  imágenes subidas que se activa solo con `BLOB_READ_WRITE_TOKEN`, y
+  `AUTH_URL`/`NEXT_PUBLIC_SITE_URL` tomadas del dominio de Vercel si no se
+  configuran.
+- **Vaciar el carrito** desde la página del carrito (`clearCartAction`).
+- **Descuento por producto**, **moneda de vista** con tasas de cambio,
+  **carrusel de portada** y **página de ofertas**.
 - **Opiniones de clientes** con moderación previa y verificación de
   compra, con valoración media desnormalizada y desglose por estrellas.
 - **Cupones de descuento** (porcentaje o importe fijo) con vigencia,

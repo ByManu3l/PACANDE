@@ -1,7 +1,8 @@
 import { HeartOff } from 'lucide-react';
+import Link from 'next/link';
 
+import { BOTON_MUI_ROJO } from '@/components/shared/estilo-original';
 import { ProductGrid } from '@/components/shared/product-grid';
-import { ButtonLink } from '@/components/ui/button-link';
 import { requireSession } from '@/lib/auth/guards';
 import { listWishlist } from '@/lib/services/wishlist.service';
 
@@ -14,7 +15,9 @@ export default async function FavoritosPage() {
   if (favoritos.length === 0) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Favoritos</h1>
+        <h1 className="before:bg-brand flex items-center gap-2.5 text-[1.3rem] font-semibold text-black before:block before:h-6 before:w-1 before:rounded">
+          Favoritos
+        </h1>
 
         <div className="text-muted-foreground space-y-3 rounded-lg border border-dashed p-10 text-center">
           <HeartOff className="mx-auto size-8" aria-hidden="true" />
@@ -22,9 +25,9 @@ export default async function FavoritosPage() {
           <p className="text-sm">
             Pulsa el corazón de cualquier producto para tenerlo aquí y comprarlo más tarde.
           </p>
-          <ButtonLink href="/" variant="outline" size="sm">
+          <Link href="/" className={BOTON_MUI_ROJO}>
             Explorar el catálogo
-          </ButtonLink>
+          </Link>
         </div>
       </div>
     );
@@ -33,7 +36,9 @@ export default async function FavoritosPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Favoritos</h1>
+        <h1 className="before:bg-brand flex items-center gap-2.5 text-[1.3rem] font-semibold text-black before:block before:h-6 before:w-1 before:rounded">
+          Favoritos
+        </h1>
         <p className="text-muted-foreground mt-1 text-sm">
           {favoritos.length} {favoritos.length === 1 ? 'producto guardado' : 'productos guardados'}
         </p>

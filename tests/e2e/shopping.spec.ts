@@ -10,11 +10,12 @@ test('browse a category, view a product, add it to the cart, and see it in /carr
   await page.goto('/categoria/ropa-hombre');
   await expect(page.getByRole('heading', { name: 'Hombre' })).toBeVisible();
 
-  await page.getByRole('link').filter({ hasText: '$' }).first().click();
+  // El enlace de la tarjeta es la foto y el nombre; el precio va fuera.
+  await page.locator('main a[href^="/producto/"]').first().click();
   await expect(page).toHaveURL(/\/producto\//);
 
   const productName = await page.getByRole('heading', { level: 1 }).textContent();
-  await page.getByRole('button', { name: 'Añadir al carrito' }).click();
+  await page.getByRole('button', { name: 'Agregar al Carrito', exact: true }).click();
   await expect(page.getByText('Producto agregado al carrito.')).toBeVisible();
 
   await page.goto('/carrito');
@@ -27,7 +28,7 @@ test('guest checkout requires login, and completes end-to-end once authenticated
   // Se añade al carrito como invitado para ejercitar también la fusión
   // del carrito anónimo al registrarse.
   await page.goto('/producto/tecnologia-accesorios-adaptador-hdmi');
-  await page.getByRole('button', { name: 'Añadir al carrito' }).click();
+  await page.getByRole('button', { name: 'Agregar al Carrito', exact: true }).click();
   await expect(page.getByText('Producto agregado al carrito.')).toBeVisible();
 
   await page.goto('/checkout');
@@ -39,7 +40,7 @@ test('guest checkout requires login, and completes end-to-end once authenticated
   await page.getByLabel('Nombre').fill('E2E Comprador');
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña').fill(password);
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.getByRole('button', { name: 'Registrarse' }).click();
   await expect(page).toHaveURL('/');
 
   // Registrarse con la cookie de carrito anónimo puesta debe haberlo
